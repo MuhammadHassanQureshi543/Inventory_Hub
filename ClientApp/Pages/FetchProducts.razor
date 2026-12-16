@@ -1,0 +1,70 @@
+@page "/fetchproducts"
+@using ClientApp.Services
+@using Shared
+@inject ProductService Products
+
+<PageTitle>Products</PageTitle>
+
+<h1>Product List</h1>
+
+<button class="btn btn-primary mb-3" @onclick="() => LoadAsync(true)" disabled="@loading">Refresh</button>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+@if (loading)
+{
+    <p><em>Loading...</em></p>
+}
+else if (products.Length > 0)
+{
+    <table class="table">
+        <thead>
+            <tr><th>Name</th><th>Category</th><th>Price</th><th>Stock</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var product in products)
+            {
+                <tr @key="product.Id">
+                    <td>@product.Name</td>
+                    <td>@product.Category.Name</td>
+                    <td>$@product.Price.ToString("F2")</td>
+                    <td>@(product.Stock > 0 ? product.Stock.ToString() : "Out of stock")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+else if (error is null)
+{
+    <p>No products found.</p>
+}
+
+@code {
+    private Product[] products = [];
+    private string? error;
+    private bool loading = true;
+
+    protected override Task OnInitializedAsync() => LoadAsync(false);
+
+    private async Task LoadAsync(bool forceRefresh)
+    {
+        loading = true;
+        error = null;
+
+        try
+        {
+            products = await Products.GetProductsAsync(forceRefresh);
+        }
+        catch (ProductServiceException ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+}
